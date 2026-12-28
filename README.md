@@ -1,8 +1,12 @@
 # PromptMesh
 
+[![CI](https://github.com/ta10101/promptmesh/actions/workflows/ci.yml/badge.svg)](https://github.com/ta10101/promptmesh/actions/workflows/ci.yml)
+
 P2P AI prompt relay built on Holochain. Share prompts across a decentralized mesh of peers, collect crowd-sourced improvements, and relay the aggregated result to a local or remote LLM — no central server required.
 
 > **Status: prototype.** Runs on Holochain 0.7.3. Automated tests cover two peers sharing prompts and suggestions.
+
+![PromptMesh with two example prompts, and suggestions from another peer for the selected one](docs/screenshot.jpg)
 
 ## How it works
 
