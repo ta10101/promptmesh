@@ -1,6 +1,20 @@
 use hdk::prelude::*;
 use suggestions_integrity::*;
 
+/// Loads the records that the links point to. Records that have not arrived yet are left out.
+fn linked_records(base: impl Into<AnyLinkableHash>, link_type: LinkTypes) -> ExternResult<Vec<Record>> {
+    let links = get_links(LinkQuery::try_new(base, link_type)?, GetStrategy::default())?;
+    let mut records = Vec::new();
+    for link in links {
+        if let Some(hash) = link.target.into_action_hash() {
+            if let Some(record) = get(hash, GetOptions::default())? {
+                records.push(record);
+            }
+        }
+    }
+    Ok(records)
+}
+
 #[derive(Serialize, Deserialize, Debug)]
 pub struct CreateSuggestionInput {
     pub prompt_hash: ActionHash,
@@ -24,7 +38,7 @@ pub fn create_suggestion(input: CreateSuggestionInput) -> ExternResult<ActionHas
         (),
     )?;
 
-    let agent = agent_info()?.agent_latest_pubkey;
+    let agent = agent_info()?.agent_initial_pubkey;
     create_link(
         agent,
         action_hash.clone(),
@@ -37,34 +51,10 @@ pub fn create_suggestion(input: CreateSuggestionInput) -> ExternResult<ActionHas
 
 #[hdk_extern]
 pub fn get_suggestions_for_prompt(prompt_hash: ActionHash) -> ExternResult<Vec<Record>> {
-    let links = get_links(
-        GetLinksInputBuilder::try_from_raw_input(prompt_hash, LinkTypes::PromptToSuggestions, None)?.build()
-    )?;
-
-    let records: Vec<Record> = links
-        .into_iter()
-        .filter_map(|link| {
-            let hash = ActionHash::try_from(link.target).ok()?;
-            get(hash, GetOptions::default()).ok().flatten()
-        })
-        .collect();
-
-    Ok(records)
+    linked_records(prompt_hash, LinkTypes::PromptToSuggestions)
 }
 
 #[hdk_extern]
 pub fn get_agent_suggestions(agent: AgentPubKey) -> ExternResult<Vec<Record>> {
-    let links = get_links(
-        GetLinksInputBuilder::try_from_raw_input(agent, LinkTypes::AgentToSuggestions, None)?.build()
-    )?;
-
-    let records: Vec<Record> = links
-        .into_iter()
-        .filter_map(|link| {
-            let hash = ActionHash::try_from(link.target).ok()?;
-            get(hash, GetOptions::default()).ok().flatten()
-        })
-        .collect();
-
-    Ok(records)
+    linked_records(agent, LinkTypes::AgentToSuggestions)
 }

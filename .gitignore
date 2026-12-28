@@ -4,3 +4,4 @@ target/
 *.webhapp
 node_modules/
 .env
+.sandbox/

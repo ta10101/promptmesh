@@ -1,6 +1,25 @@
 use hdk::prelude::*;
 use prompts_integrity::*;
 
+/// The shared address that every prompt is linked from.
+fn all_prompts_hash() -> ExternResult<EntryHash> {
+    Path::from("all_prompts").path_entry_hash()
+}
+
+/// Loads the records that the links point to. Records that have not arrived yet are left out.
+fn linked_records(base: impl Into<AnyLinkableHash>, link_type: LinkTypes) -> ExternResult<Vec<Record>> {
+    let links = get_links(LinkQuery::try_new(base, link_type)?, GetStrategy::default())?;
+    let mut records = Vec::new();
+    for link in links {
+        if let Some(hash) = link.target.into_action_hash() {
+            if let Some(record) = get(hash, GetOptions::default())? {
+                records.push(record);
+            }
+        }
+    }
+    Ok(records)
+}
+
 #[derive(Serialize, Deserialize, Debug)]
 pub struct CreatePromptInput {
     pub title: String,
@@ -17,17 +36,14 @@ pub fn create_prompt(input: CreatePromptInput) -> ExternResult<ActionHash> {
     };
     let action_hash = create_entry(&EntryTypes::Prompt(prompt))?;
 
-    let path = Path::from("all_prompts");
-    path.ensure()?;
-    let path_hash = path.path_entry_hash()?;
     create_link(
-        path_hash,
+        all_prompts_hash()?,
         action_hash.clone(),
         LinkTypes::AllPrompts,
         (),
     )?;
 
-    let agent = agent_info()?.agent_latest_pubkey;
+    let agent = agent_info()?.agent_initial_pubkey;
     create_link(
         agent,
         action_hash.clone(),
@@ -45,37 +61,10 @@ pub fn get_prompt(action_hash: ActionHash) -> ExternResult<Option<Record>> {
 
 #[hdk_extern]
 pub fn get_all_prompts(_: ()) -> ExternResult<Vec<Record>> {
-    let path = Path::from("all_prompts");
-    path.ensure()?;
-    let path_hash = path.path_entry_hash()?;
-    let links = get_links(
-        GetLinksInputBuilder::try_from_raw_input(path_hash, LinkTypes::AllPrompts, None)?.build()
-    )?;
-
-    let records: Vec<Record> = links
-        .into_iter()
-        .filter_map(|link| {
-            let hash = ActionHash::try_from(link.target).ok()?;
-            get(hash, GetOptions::default()).ok().flatten()
-        })
-        .collect();
-
-    Ok(records)
+    linked_records(all_prompts_hash()?, LinkTypes::AllPrompts)
 }
 
 #[hdk_extern]
 pub fn get_agent_prompts(agent: AgentPubKey) -> ExternResult<Vec<Record>> {
-    let links = get_links(
-        GetLinksInputBuilder::try_from_raw_input(agent, LinkTypes::AgentToPrompts, None)?.build()
-    )?;
-
-    let records: Vec<Record> = links
-        .into_iter()
-        .filter_map(|link| {
-            let hash = ActionHash::try_from(link.target).ok()?;
-            get(hash, GetOptions::default()).ok().flatten()
-        })
-        .collect();
-
-    Ok(records)
+    linked_records(agent, LinkTypes::AgentToPrompts)
 }
