@@ -101,3 +101,7 @@ Run the tests with `npm test` after `npm run build`.
 | OpenAI | — | Yes (platform.openai.com) |
 
 Switch providers in the LLM bar at the top of the UI. Your API key is not saved. It is sent only to the provider you choose, together with the prompt and its suggestions.
+
+## License
+
+[MIT](LICENSE)
