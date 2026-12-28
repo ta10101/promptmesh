@@ -2,6 +2,8 @@
 
 P2P AI prompt relay built on Holochain. Share prompts across a decentralized mesh of peers, collect crowd-sourced improvements, and relay the aggregated result to a local or remote LLM — no central server required.
 
+> **Status: old prototype.** The UI works on its own with a local or hosted LLM. The peer-to-peer part was written for Holochain 0.3 and **does not build at the moment**: there is no `Cargo.lock`, so newer dependencies break the build, and `dna.yaml` lacks the `origin_time` field that Holochain 0.3 requires.
+
 ## How it works
 
 1. **Post** a prompt to the DHT
@@ -46,99 +48,21 @@ You can use the UI and AI relay without Holochain running. It falls back to demo
 
 ---
 
-## Full P2P setup — Linux / macOS
+## Peer-to-peer setup (not working yet)
 
-**1. Install Nix**
+These are the intended steps, on Linux, macOS or Windows with WSL2. The build step fails until the problems under **Status** are fixed.
+
 ```bash
-sh <(curl -L https://nixos.org/nix/install) --daemon
-```
-
-**2. Enter the Holochain dev shell** (pins correct versions automatically)
-```bash
-nix develop github:holochain/holochain
-```
-
-**3. Install Rust wasm target**
-```bash
-rustup target add wasm32-unknown-unknown
-```
-
-**4. Build**
-```bash
-cargo build --release --target wasm32-unknown-unknown
-hc dna pack dnas/promptmesh/workdir --recursive
-hc app pack workdir --recursive
-```
-
-**5. Run**
-```bash
-hc sandbox generate workdir/promptmesh.happ --run=8888
-```
-
-Then open `ui/index.html` — it connects to the conductor at `ws://localhost:8888`.
-
----
-
-## Full P2P setup — Windows (via WSL2)
-
-Holochain's toolchain requires Linux. WSL2 gives you a full Linux environment inside Windows.
-
-**1. Install WSL2**
-
-Open PowerShell as Administrator and run:
-```powershell
-wsl --install
-```
-Restart when prompted. This installs Ubuntu by default.
-
-**2. Open your WSL2 terminal**
-
-Search for "Ubuntu" in the Start menu, or run `wsl` in PowerShell.
-
-**3. Install Nix inside WSL2**
-```bash
-sh <(curl -L https://nixos.org/nix/install) --daemon
-```
-Close and reopen the terminal after install.
-
-**4. Clone the repo inside WSL2**
-```bash
-git clone https://github.com/your-username/promptmesh
+git clone https://github.com/ta10101/promptmesh
 cd promptmesh
-```
-
-> Do not clone into `/mnt/c/...` — keep it inside the Linux filesystem for performance.
-
-**5. Enter the Holochain dev shell**
-```bash
-nix develop github:holochain/holochain
-```
-This downloads the correct Holochain + hc CLI versions. First run takes a few minutes.
-
-**6. Install Rust wasm target**
-```bash
-rustup target add wasm32-unknown-unknown
-```
-
-**7. Build**
-```bash
+nix develop "github:holochain/holonix?ref=main-0.3"
 cargo build --release --target wasm32-unknown-unknown
-hc dna pack dnas/promptmesh/workdir --recursive
-hc app pack workdir --recursive
-```
-
-**8. Run the conductor**
-```bash
+hc dna pack dnas/promptmesh/workdir
+hc app pack workdir
 hc sandbox generate workdir/promptmesh.happ --run=8888
 ```
 
-**9. Open the UI on Windows**
-
-The conductor inside WSL2 is reachable from Windows browsers at `ws://localhost:8888` (WSL2 bridges the port automatically). Open `ui/index.html` in your Windows browser — it will connect.
-
-**Ollama on Windows + Holochain in WSL2**
-
-Install [Ollama for Windows](https://ollama.com) normally. The UI runs in your Windows browser and calls Ollama at `localhost:11434` and Holochain at `localhost:8888` — both work transparently.
+`ui/index.html` connects to the conductor at `ws://localhost:8888`. Without one it uses demo data.
 
 ---
 
