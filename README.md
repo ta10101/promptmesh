@@ -2,7 +2,7 @@
 
 P2P AI prompt relay built on Holochain. Share prompts across a decentralized mesh of peers, collect crowd-sourced improvements, and relay the aggregated result to a local or remote LLM — no central server required.
 
-> **Status: old prototype.** The UI works on its own with a local or hosted LLM. The peer-to-peer part was written for Holochain 0.3 and **does not build at the moment**: there is no `Cargo.lock`, so newer dependencies break the build, and `dna.yaml` lacks the `origin_time` field that Holochain 0.3 requires.
+> **Status: prototype.** Runs on Holochain 0.7.3. Automated tests cover two peers sharing prompts and suggestions.
 
 ## How it works
 
@@ -15,12 +15,14 @@ P2P AI prompt relay built on Holochain. Share prompts across a decentralized mes
 ```
 dnas/promptmesh/
   zomes/
-    prompts_integrity/   # entry + link types, validation
-    prompts/             # create_prompt, get_all_prompts, get_agent_prompts
+    prompts_integrity/      # entry and link types, validation
+    prompts/                # create_prompt, get_prompt, get_all_prompts, get_agent_prompts
     suggestions_integrity/
-    suggestions/         # create_suggestion, get_suggestions_for_prompt
+    suggestions/            # create_suggestion, get_suggestions_for_prompt, get_agent_suggestions
 workdir/happ.yaml
 ui/index.html
+scripts/start.mjs           # starts Holochain and serves the UI
+tests/                      # two-peer tests
 ```
 
 ---
@@ -44,25 +46,45 @@ You can use the UI and AI relay without Holochain running. It falls back to demo
    ```
 
 3. Open `ui/index.html` in your browser
-4. The LLM bar defaults to **Ollama / llama3** — start relaying prompts immediately
+4. Set **Model** to a model you have pulled. The LLM bar defaults to **Ollama / llama3** — start relaying prompts immediately
 
 ---
 
-## Peer-to-peer setup (not working yet)
+## Peer-to-peer setup
 
-These are the intended steps, on Linux, macOS or Windows with WSL2. The build step fails until the problems under **Status** are fixed.
+You need Linux, macOS or Windows with WSL2, and [Nix](https://nixos.org/download/) with flakes enabled. The first `nix develop` downloads Holochain and the other tools.
 
 ```bash
 git clone https://github.com/ta10101/promptmesh
 cd promptmesh
-nix develop "github:holochain/holonix?ref=main-0.3"
-cargo build --release --target wasm32-unknown-unknown
-hc dna pack dnas/promptmesh/workdir
-hc app pack workdir
-hc sandbox generate workdir/promptmesh.happ --run=8888
+nix develop --accept-flake-config
+npm ci
+npm run build
 ```
 
-`ui/index.html` connects to the conductor at `ws://localhost:8888`. Without one it uses demo data.
+**Try it on one computer.** This starts two peers that only talk to each other:
+
+```bash
+npm run start:local
+```
+
+Open http://localhost:8080 and http://localhost:8081. Post a prompt in one and press **Refresh** in the other.
+
+**Join other peers over the internet:**
+
+```bash
+npm start
+```
+
+Open http://localhost:8080. Peers find each other through Holochain's public test servers, which may change or disappear. Use your own with `npm start -- --bootstrap <url> --relay <url>`.
+
+Good to know:
+
+- Everything you post is visible to all peers and cannot be reliably deleted.
+- Open the UI through the address above. Opening `ui/index.html` as a file gives demo mode.
+- Your identity and data are stored in `.sandbox/`. Delete that folder to start over, which you also need to do after changing the zomes.
+
+Run the tests with `npm test` after `npm run build`.
 
 ---
 
@@ -74,4 +96,4 @@ hc sandbox generate workdir/promptmesh.happ --run=8888
 | Anthropic | — | Yes (console.anthropic.com) |
 | OpenAI | — | Yes (platform.openai.com) |
 
-Switch providers in the LLM bar at the top of the UI.
+Switch providers in the LLM bar at the top of the UI. Your API key is not saved. It is sent only to the provider you choose, together with the prompt and its suggestions.

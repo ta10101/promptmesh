@@ -1,22 +1,20 @@
----
-manifest_version: "1"
+manifest_version: '0'
 name: promptmesh
 integrity:
-  network_seed: "promptmesh-v1"
-  properties: ~
+  network_seed: promptmesh-v1
+  properties: null
   zomes:
     - name: prompts_integrity
-      bundled: "../../../../target/wasm32-unknown-unknown/release/prompts_integrity.wasm"
+      path: ../../../target/wasm32-unknown-unknown/release/prompts_integrity.wasm
     - name: suggestions_integrity
-      bundled: "../../../../target/wasm32-unknown-unknown/release/suggestions_integrity.wasm"
+      path: ../../../target/wasm32-unknown-unknown/release/suggestions_integrity.wasm
 coordinator:
   zomes:
     - name: prompts
-      bundled: "../../../../target/wasm32-unknown-unknown/release/prompts.wasm"
+      path: ../../../target/wasm32-unknown-unknown/release/prompts.wasm
       dependencies:
         - name: prompts_integrity
     - name: suggestions
-      bundled: "../../../../target/wasm32-unknown-unknown/release/suggestions.wasm"
+      path: ../../../target/wasm32-unknown-unknown/release/suggestions.wasm
       dependencies:
         - name: suggestions_integrity
-        - name: prompts_integrity

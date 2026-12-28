@@ -1,4 +1,5 @@
 [workspace]
+resolver = "2"
 members = [
   "dnas/promptmesh/zomes/prompts_integrity",
   "dnas/promptmesh/zomes/prompts",
@@ -7,6 +8,7 @@ members = [
 ]
 
 [workspace.dependencies]
-hdi = "0.4"
-hdk = "0.3"
+hdi = "=0.8.3"
+hdk = "=0.7.3"
+holochain_serialized_bytes = "=0.0.57"
 serde = { version = "1", features = ["derive"] }
